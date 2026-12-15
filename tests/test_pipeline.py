@@ -15,7 +15,7 @@ class TestPipeline(unittest.TestCase):
             for _ in range(12)
         ]
 
-        alerts = run_detection(events)
+        alerts = run_detection(events, storage_path="data/test_pipeline_alerts.json")
 
         self.assertEqual(len(alerts), 1)
 

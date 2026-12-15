@@ -22,3 +22,10 @@ htmlcov/
 
 
 
+
+# Temporary test data
+data/test_*.json
+test_alert.json
+
+# Local alert backup
+data/alerts_backup.json
