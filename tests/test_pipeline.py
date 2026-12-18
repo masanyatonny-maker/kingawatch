@@ -1,4 +1,6 @@
 import unittest
+import uuid
+from datetime import datetime
 
 from kingawatch.main import run_detection
 
@@ -26,6 +28,10 @@ class TestPipeline(unittest.TestCase):
         self.assertEqual(len(alert["evidence"]), 12)
         self.assertEqual(alert["risk_score"], 60)
         self.assertEqual(alert["severity"], "medium")
+        self.assertTrue(uuid.UUID(alert["alert_id"]))
+        timestamp = datetime.fromisoformat(alert["timestamp"])
+        self.assertIsNotNone(timestamp.tzinfo)
+        self.assertEqual(timestamp.utcoffset().total_seconds(), 0)
 
 
 if __name__ == "__main__":

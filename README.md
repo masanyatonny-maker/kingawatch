@@ -49,16 +49,19 @@ flowchart TD
 
 ## 3. Implemented Capabilities
 
-The current version includes:
-
 | Component | Capability |
 |---|---|
-| Log collector | Reads authentication log files |
+| Log collector | Reads SSH authentication log files |
 | Event parser | Extracts timestamps, hostnames, usernames and source IP addresses |
 | Event classification | Identifies failed and successful SSH logins |
-| Detection engine | Counts failed attempts by source IP |
-| Threshold validation | Rejects invalid detection thresholds |
-| Automated tests | Verifies collector and detector behaviour |
+| Event normalisation | Validates and standardises authentication events |
+| Detection engine | Identifies possible brute-force activity by source IP |
+| Risk scoring | Assigns numerical risk scores and severity levels |
+| Evidence collection | Collects failed-login events supporting an alert |
+| Alert storage | Persists alerts in JSON files |
+| Alert investigation | Retrieves alerts using unique IDs |
+| CLI interface | Supports terminal-based alert investigation |
+| Automated tests | Tests the detection and investigation pipeline |
 
 ### Current Detection Rule
 
@@ -79,9 +82,6 @@ An alert represents suspicious behaviour requiring investigation. It is not defi
 - **Git and GitHub** – version control and project collaboration.
 - **SSH authentication logs** – security telemetry.
 - **Python unittest** – automated testing.
-
-The current implementation uses Python's standard library and does not require third-party packages.
-
 ## 5. Project Structure
 
 ```text
@@ -100,16 +100,26 @@ kingawatch/
 │       ├── scorer.py
 │       ├── evidence.py
 │       ├── storage.py
+│       ├── investigator.py
+│       ├── cli.py
 │       └── main.py
 ├── tests/
 │   ├── test_collector.py
-│   └── test_detector.py
+│   ├── test_detector.py
+│   ├── test_normalizer.py
+│   ├── test_scorer.py
+│   ├── test_evidence.py
+│   ├── test_storage.py
+│   ├── test_investigator.py
+│   ├── test_cli.py
+│   └── test_pipeline.py
 ├── .gitignore
 ├── requirements.txt
 └── README.md
 ```
 
-Some modules and directories are currently reserved for future development.
+The project separates authentication collection, detection, analysis, storage and investigation into dedicated modules. Automated tests are organised by component.
+
 
 ## 6. Getting Started
 
@@ -132,7 +142,7 @@ cd kingawatch
 PYTHONPATH=src python3 -m unittest discover -s tests -v
 ```
 
-The current test suite contains eight tests covering log collection, event parsing and brute-force detection.
+The current test suite contains 25 automated tests covering log collection, event parsing, detection, normalisation, risk scoring, evidence collection, alert storage, investigation and CLI behaviour.
 
 ### Run the current detection pipeline
 
@@ -142,6 +152,24 @@ PYTHONPATH=src python3 -c 'from kingawatch.collector import collect_events; from
 
 The supplied sample log currently produces three recognised authentication events and no brute-force alert at the default threshold.
 
+### Investigate a Saved Alert
+
+KingaWatch provides a command-line interface for retrieving and investigating previously saved alerts.
+
+Run the following command, replacing `YOUR_ALERT_ID` with the actual alert ID:
+
+```bash
+PYTHONPATH=src python3 -m kingawatch.cli --alert-id YOUR_ALERT_ID
+```
+
+To investigate an alert stored in a different JSON file, specify its path:
+
+```bash
+PYTHONPATH=src python3 -m kingawatch.cli --alert-id YOUR_ALERT_ID --filepath data/test_alerts.json
+```
+
+The investigation displays the alert timestamp, source IP, failed login count, risk score, severity and supporting evidence.
+
 ## 7. Detection Limitations
 
 The current detection engine is intentionally simple. Its limitations include:
@@ -150,7 +178,7 @@ The current detection engine is intentionally simple. Its limitations include:
 - It groups attempts by source IP, without considering additional behavioural context.
 - It does not currently enrich IP addresses with threat intelligence.
 - It does not yet correlate authentication activity across multiple log sources.
-- Generated alerts are not yet stored or assigned severity scores.
+- Alerts are stored locally in JSON files; centralised alert management is not yet implemented.
 
 These limitations provide concrete opportunities for improving the detection engine.
 
@@ -159,28 +187,28 @@ These limitations provide concrete opportunities for improving the detection eng
 KingaWatch is being developed incrementally, with each capability implemented and tested before being considered complete.
 
 **Phase 1 — Authentication Monitoring**
-- SSH log collection.
-- Authentication event parsing.
-- Basic brute-force detection.
-- Automated unit tests.
+- [x] SSH log collection.
+- [x] Authentication event parsing.
+- [x] Basic brute-force detection.
+- [x] Automated unit tests.
 
 **Phase 2 — Detection Engineering**
-- Time-based detection windows.
-- Configurable detection rules.
-- Additional suspicious authentication patterns.
-- Improved event normalisation.
+- [ ] Time-based detection windows.
+- [x] Configurable brute-force detection threshold.
+- [ ] Additional suspicious authentication patterns.
+- [x] Improved event normalisation.
 
 **Phase 3 — Threat Analysis**
-- Alert severity scoring.
-- Evidence collection.
-- Event correlation.
-- More detailed detection context.
+- [x] Alert severity scoring.
+- [x] Evidence collection.
+- [ ] Event correlation.
+- [ ] More detailed detection context.
 
 **Phase 4 — SOC Investigation**
-- Alert storage.
-- Investigation-ready reports.
-- Terminal-based analyst interface.
-- Improved alert management.
+- [x] Alert storage.
+- [x] Investigation-ready reports.
+- [x] Terminal-based analyst interface.
+- [x] Alert retrieval by unique ID.
 
 **Phase 5 — Advanced Capabilities**
 - Expanded log-source support.
@@ -212,7 +240,7 @@ The objective is to build a credible demonstration of practical skills in:
 
 KingaWatch is an active work in progress.
 
-The authentication log collector, event parser and initial brute-force detection engine are implemented. The automated test suite currently contains eight passing tests.
+The authentication log collector, event parser, brute-force detection engine, event normalisation, risk scoring, evidence collection, persistent alert storage and CLI-based investigation are implemented. The project currently has 25 automated tests.
 
 Further capabilities are being developed progressively.
 
