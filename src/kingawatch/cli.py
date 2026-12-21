@@ -1,68 +1,75 @@
 import argparse
+import json
+from pathlib import Path
+
 from kingawatch.investigator import find_alert_by_id, investigate_alert_with_ai
 
 
-def main():
+def _write_json_report(output_path: Path, payload: dict) -> None:
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path.write_text(json.dumps(payload, indent=2) + "\n")
+
+
+def main() -> None:
     parser = argparse.ArgumentParser(
         description="KingaWatch Security Alert Investigation"
     )
-
     parser.add_argument(
         "--alert-id",
         required=True,
-        help="Unique ID of the alert to investigate"
+        help="Unique ID, source IP, or index of the alert to investigate",
     )
-
     parser.add_argument(
         "--filepath",
         default="data/alerts.json",
-        help="Path to the saved alerts file"
+        help="Path to the saved alerts file",
     )
-
     parser.add_argument(
-        "--ai",
+        "--no-ai",
         action="store_true",
-        help="Run local Ollama AI triage on the alert"
+        help="Skip local Ollama AI triage (AI runs by default)",
     )
-
+    parser.add_argument(
+        "--output",
+        type=Path,
+        help="Save alert and Ollama triage report to a JSON file",
+    )
     args = parser.parse_args()
 
     alert = find_alert_by_id(args.alert_id, args.filepath)
-
-    if alert is None:
-        print("Alert not found.")
+    if not alert:
+        print(f"Alert not found: {args.alert_id}")
         return
 
-    print("\n=== KINGAWATCH ALERT INVESTIGATION ===")
-    print(f"Alert ID: {alert.get('alert_id', args.alert_id)}")
-    print(f"Timestamp: {alert.get('timestamp', 'N/A')}")
-    print(f"Source IP: {alert['source_ip']}")
-    print(f"Failed attempts: {alert['failed_attempts']}")
-    print(f"Risk score: {alert['risk_score']}")
-    print(f"Severity: {alert['severity']}")
+    print("=== ALERT ===")
+    for key, value in alert.items():
+        print(f"{key}: {value}")
 
-    print("\n=== EVIDENCE ===")
-
-    for event in alert.get("evidence", []):
-        print(event)
-
-    if args.ai:
+    ai_analysis = None
+    if not args.no_ai:
         result = investigate_alert_with_ai(args.alert_id, args.filepath)
-        ai = (result or {}).get("ai_analysis", {})
-        false_pos = ai.get("likely_false_positive", ai.get("false_positive", "N/A"))
-        checks = ai.get("recommended_checks") or ai.get("recommended_actions") or []
-
+        ai_analysis = (result or {}).get("ai_analysis", {})
+        false_pos = ai_analysis.get(
+            "likely_false_positive", ai_analysis.get("false_positive", "N/A")
+        )
+        checks = (
+            ai_analysis.get("recommended_checks")
+            or ai_analysis.get("recommended_actions")
+            or []
+        )
         print("\n=== AI TRIAGE ===")
-        print(f"Summary: {ai.get('summary')}")
-        if ai.get("severity"):
-            print(f"AI Severity: {ai.get('severity')}")
+        print(f"Summary: {ai_analysis.get('summary', 'N/A')}")
         print(f"Likely false positive: {false_pos}")
-        if ai.get("likely_cause"):
-            print(f"Likely cause: {ai.get('likely_cause')}")
-        for check in checks:
-            print(f"- {check}")
-        if ai.get("error"):
-            print(f"Error: {ai.get('error')}")
+        print(f"Recommended checks: {checks}")
+
+    if args.output:
+        payload = {
+            "alert": alert,
+            "ai_analysis": ai_analysis,
+            "model": "llama3.2:3b",
+        }
+        _write_json_report(args.output, payload)
+        print(f"\nSaved report to {args.output}")
 
 
 if __name__ == "__main__":
