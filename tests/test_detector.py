@@ -47,9 +47,6 @@ class TestDetector(unittest.TestCase):
             detect_brute_force([], threshold=0)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
 
 class TestTimeBasedDetection(unittest.TestCase):
 
@@ -85,3 +82,32 @@ class TestTimeBasedDetection(unittest.TestCase):
         alerts = detect_time_based_brute_force(events)
 
         self.assertEqual(alerts, [])
+
+    def test_detection_with_mixed_timezones(self):
+        from kingawatch.detector import detect_time_based_brute_force
+
+        timestamps = [
+            "2026-12-28T12:00:00",
+            "2026-12-28T15:01:00+03:00",
+            "2026-12-28T12:02:00Z",
+            "2026-12-28T12:03:00+00:00",
+            "2026-12-28T15:04:00+03:00",
+        ]
+
+        events = [
+            {
+                "event_type": "failed_login",
+                "source_ip": "192.168.1.50",
+                "timestamp": timestamp,
+            }
+            for timestamp in timestamps
+        ]
+
+        alerts = detect_time_based_brute_force(events)
+
+        self.assertEqual(len(alerts), 1)
+        self.assertEqual(alerts[0]["failed_attempts"], 5)
+
+
+if __name__ == "__main__":
+    unittest.main()

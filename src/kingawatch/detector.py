@@ -1,5 +1,6 @@
 from collections import Counter
-from datetime import datetime, timedelta
+from datetime import timedelta
+from kingawatch.timestamps import parse_timestamp
 
 
 def detect_brute_force(events, threshold=5):
@@ -56,12 +57,7 @@ def detect_time_based_brute_force(
             continue
 
         try:
-            if isinstance(timestamp, datetime):
-                parsed_timestamp = timestamp
-            else:
-                parsed_timestamp = datetime.fromisoformat(
-                    timestamp.replace("Z", "+00:00")
-                )
+            parsed_timestamp = parse_timestamp(timestamp)
         except (ValueError, TypeError, AttributeError):
             continue
 
@@ -75,6 +71,9 @@ def detect_time_based_brute_force(
     for source_ip, timestamps in grouped_events.items():
         timestamps.sort()
         left = 0
+        best_count = 0
+        best_start = None
+        best_end = None
 
         for right in range(len(timestamps)):
             while timestamps[right] - timestamps[left] > window:
@@ -82,15 +81,19 @@ def detect_time_based_brute_force(
 
             count = right - left + 1
 
-            if count >= threshold:
-                alerts.append({
-                    "source_ip": source_ip,
-                    "failed_attempts": count,
-                    "alert_type": "possible_brute_force",
-                    "detection_window_minutes": window_minutes,
-                    "first_attempt": timestamps[left].isoformat(),
-                    "last_attempt": timestamps[right].isoformat()
-                })
-                break
+            if count > best_count:
+                best_count = count
+                best_start = timestamps[left]
+                best_end = timestamps[right]
+
+        if best_count >= threshold:
+            alerts.append({
+                "source_ip": source_ip,
+                "failed_attempts": best_count,
+                "alert_type": "possible_brute_force",
+                "detection_window_minutes": window_minutes,
+                "first_attempt": best_start.isoformat(),
+                "last_attempt": best_end.isoformat()
+            })
 
     return alerts

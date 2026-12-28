@@ -1,5 +1,6 @@
 
 import re
+from datetime import datetime, timezone
 
 
 LOG_PATTERN = re.compile(
@@ -19,7 +20,7 @@ SUCCESS_PATTERN = re.compile(
 )
 
 
-def parse_line(line):
+def parse_line(line, year=None):
     """Convert one SSH log line into a structured event."""
 
     log_match = LOG_PATTERN.search(line)
@@ -41,8 +42,16 @@ def parse_line(line):
     else:
         return None
 
+    if year is None:
+        year = datetime.now(timezone.utc).year
+
+    timestamp = datetime.strptime(
+        f"{year} {log_match.group('timestamp')}",
+        "%Y %b %d %H:%M:%S",
+    ).replace(tzinfo=timezone.utc)
+
     return {
-        "timestamp": log_match.group("timestamp"),
+        "timestamp": timestamp.isoformat(),
         "host": log_match.group("host"),
         "event_type": event_type,
         "username": match.group("username"),
@@ -51,14 +60,14 @@ def parse_line(line):
     }
 
 
-def collect_events(file_path):
+def collect_events(file_path, year=None):
     """Read a log file and return recognized authentication events."""
 
     events = []
 
     with open(file_path, "r", encoding="utf-8") as log_file:
         for line in log_file:
-            event = parse_line(line)
+            event = parse_line(line, year=year)
 
             if event is not None:
                 events.append(event)

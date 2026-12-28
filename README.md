@@ -65,9 +65,13 @@ flowchart TD
 
 ### Current Detection Rule
 
-KingaWatch currently implements a basic SSH brute-force detection rule.
+KingaWatch implements a configurable, time-based SSH brute-force detection rule.
 
 - Default threshold: **5 failed login attempts**.
+- Default detection window: **5 minutes**.
+- Configuration file: `config/rules.json`.
+- Timestamps are normalised to UTC.
+- Supporting evidence is limited to the detected time window.
 - Detection key: source IP address.
 - Event type counted: failed SSH login.
 - Successful logins: not counted as failed attempts.
@@ -95,6 +99,8 @@ kingawatch/
 │   └── kingawatch/
 │       ├── __init__.py
 │       ├── collector.py
+│       ├── config_loader.py
+│       ├── timestamps.py
 │       ├── detector.py
 │       ├── normalizer.py
 │       ├── scorer.py
@@ -104,6 +110,7 @@ kingawatch/
 │       ├── cli.py
 │       └── main.py
 ├── tests/
+│   ├── test_timestamps.py
 │   ├── test_collector.py
 │   ├── test_detector.py
 │   ├── test_normalizer.py
@@ -142,7 +149,7 @@ cd kingawatch
 PYTHONPATH=src python3 -m unittest discover -s tests -v
 ```
 
-The current test suite contains 25 automated tests covering log collection, event parsing, detection, normalisation, risk scoring, evidence collection, alert storage, investigation and CLI behaviour.
+The current test suite contains 40 automated tests covering log collection, event parsing, detection, normalisation, risk scoring, evidence collection, alert storage, investigation and CLI behaviour.
 
 ### Run the current detection pipeline
 
@@ -174,7 +181,7 @@ The investigation displays the alert timestamp, source IP, failed login count, r
 
 The current detection engine is intentionally simple. Its limitations include:
 
-- It counts attempts across the entire input file rather than within a defined time window.
+- It currently focuses on SSH brute-force authentication patterns.
 - It groups attempts by source IP, without considering additional behavioural context.
 - It does not currently enrich IP addresses with threat intelligence.
 - It does not yet correlate authentication activity across multiple log sources.
@@ -193,7 +200,7 @@ KingaWatch is being developed incrementally, with each capability implemented an
 - [x] Automated unit tests.
 
 **Phase 2 — Detection Engineering**
-- [ ] Time-based detection windows.
+- [x] Time-based detection windows.
 - [x] Configurable brute-force detection threshold.
 - [ ] Additional suspicious authentication patterns.
 - [x] Improved event normalisation.
@@ -240,7 +247,7 @@ The objective is to build a credible demonstration of practical skills in:
 
 KingaWatch is an active work in progress.
 
-The authentication log collector, event parser, brute-force detection engine, event normalisation, risk scoring, evidence collection, persistent alert storage and CLI-based investigation are implemented. The project currently has 25 automated tests.
+The authentication log collector, event parser, brute-force detection engine, event normalisation, risk scoring, evidence collection, persistent alert storage and CLI-based investigation are implemented. The project currently has 40 automated tests.
 
 Further capabilities are being developed progressively.
 
@@ -251,3 +258,15 @@ Further capabilities are being developed progressively.
 **Repository:** https://github.com/masanyatonny-maker/kingawatch
 
 **Project:** KingaWatch — SSH Threat Detection & Authentication Intelligence
+
+
+### Timestamp handling
+
+KingaWatch normalizes authentication timestamps to UTC before
+performing time-based detection and evidence collection.
+
+Traditional syslog timestamps do not include a year or timezone.
+KingaWatch currently assumes UTC and uses the current year unless
+another year is explicitly provided to the collector.
+
+Automatic year-rollover handling is planned for a future release.

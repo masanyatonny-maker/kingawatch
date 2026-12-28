@@ -1,19 +1,39 @@
 import uuid
 from datetime import datetime, timezone
 
-from kingawatch.detector import detect_brute_force
+from kingawatch.config_loader import load_rules
+from kingawatch.detector import detect_time_based_brute_force
 from kingawatch.evidence import collect_evidence
 from kingawatch.scorer import calculate_risk
 from kingawatch.normalizer import normalize_event
 from kingawatch.storage import save_alerts
 
 
-def run_detection(events, threshold=5, storage_path="data/alerts.json"):
+def run_detection(
+    events,
+    threshold=None,
+    storage_path="data/alerts.json",
+    window_minutes=None,
+    config_path="config/rules.json"
+):
     """Run the KingaWatch detection pipeline."""
+
+    rules = load_rules(config_path)
+    brute_force_rules = rules["brute_force"]
+
+    if threshold is None:
+        threshold = brute_force_rules["threshold"]
+
+    if window_minutes is None:
+        window_minutes = brute_force_rules["window_minutes"]
 
     events = [normalize_event(event) for event in events]
 
-    alerts = detect_brute_force(events, threshold)
+    alerts = detect_time_based_brute_force(
+        events,
+        threshold=threshold,
+        window_minutes=window_minutes
+    )
 
     for alert in alerts:
         alert["alert_id"] = str(uuid.uuid4())
