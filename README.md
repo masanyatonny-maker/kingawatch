@@ -149,12 +149,12 @@ cd kingawatch
 PYTHONPATH=src python3 -m unittest discover -s tests -v
 ```
 
-The current test suite contains 40 automated tests covering log collection, event parsing, detection, normalisation, risk scoring, evidence collection, alert storage, investigation and CLI behaviour.
+The current test suite contains 42 automated tests covering log collection, event parsing, detection, normalisation, risk scoring, evidence collection, alert storage, investigation and CLI behaviour.
 
 ### Run the current detection pipeline
 
 ```bash
-PYTHONPATH=src python3 -c 'from kingawatch.collector import collect_events; from kingawatch.detector import detect_brute_force; events = collect_events("data/sample_auth.log"); alerts = detect_brute_force(events); print(f"Events collected: {len(events)}"); print(f"Alerts generated: {alerts}")'
+PYTHONPATH=src python3 -c 'from kingawatch.collector import collect_events; from kingawatch.main import run_detection; events = collect_events("data/sample_auth.log"); alerts = run_detection(events); print(f"Events collected: {len(events)}"); print(f"Alerts generated: {alerts}")'
 ```
 
 The supplied sample log currently produces three recognised authentication events and no brute-force alert at the default threshold.
@@ -247,7 +247,7 @@ The objective is to build a credible demonstration of practical skills in:
 
 KingaWatch is an active work in progress.
 
-The authentication log collector, event parser, brute-force detection engine, event normalisation, risk scoring, evidence collection, persistent alert storage and CLI-based investigation are implemented. The project currently has 40 automated tests.
+The authentication log collector, event parser, brute-force detection engine, event normalisation, risk scoring, evidence collection, persistent alert storage and CLI-based investigation are implemented. The project currently has 42 automated tests.
 
 Further capabilities are being developed progressively.
 
