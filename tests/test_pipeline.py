@@ -120,6 +120,23 @@ class TestPipeline(unittest.TestCase):
         self.assertTrue(uuid.UUID(alert["alert_id"]))
         self.assertIn(alert, saved_alerts)
 
+        brute_force = next(
+            alert for alert in alerts
+            if alert["alert_type"] == "possible_brute_force"
+        )
+
+        correlation_id = brute_force["correlation_id"]
+
+        self.assertTrue(uuid.UUID(correlation_id))
+        self.assertEqual(alert["correlation_id"], correlation_id)
+
+        self.assertTrue(
+            all(
+                saved["correlation_id"] == correlation_id
+                for saved in saved_alerts
+            )
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

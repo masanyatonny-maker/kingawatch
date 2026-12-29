@@ -29,12 +29,13 @@ A system administrator or SOC analyst needs more than a collection of log entrie
 
 ## 2. How It Works
 
-The current processing pipeline follows four stages:
+The current processing pipeline follows five stages:
 
 1. **Log collection** – reads SSH authentication log files.
 2. **Event extraction** – identifies recognised authentication events and extracts relevant fields.
 3. **Detection** – analyses failed login attempts for brute-force and password-spraying patterns using configurable detection windows.
 4. **Alert generation** – produces structured alerts for possible brute-force and password-spraying activity.
+5. **Event correlation** – links alerts sharing authentication evidence before storing them.
 
 ```mermaid
 flowchart TD
@@ -44,6 +45,8 @@ flowchart TD
     D --> E["SSH Threat Detection Engine"]
     E --> F{"Threshold Reached?"}
     F -->|Yes| G["Possible Brute-Force or Password-Spraying Alert"]
+    G --> I["Event Correlation"]
+    I --> J["Store Related Alerts"]
     F -->|No| H["No Alert Generated"]
 ```
 
@@ -58,6 +61,7 @@ flowchart TD
 | Detection engine | Identifies brute-force and password-spraying activity by source IP |
 | Risk scoring | Assigns numerical risk scores and severity levels |
 | Evidence collection | Collects failed-login events supporting an alert |
+| Event correlation | Links related alerts using a shared correlation ID |
 | Alert storage | Persists alerts in JSON files |
 | Alert investigation | Retrieves alerts using unique IDs |
 | CLI interface | Supports terminal-based alert investigation |
@@ -96,6 +100,20 @@ Both rules support configurable thresholds and detection windows.
 
 An alert represents suspicious behaviour requiring investigation. It is not definitive proof of an attack.
 
+### Event Correlation
+
+KingaWatch links alerts generated from overlapping authentication
+evidence within the same detection run.
+
+- Related alerts receive a shared `correlation_id`.
+- Correlation requires the same source IP and at least one shared event.
+- Connected alerts form a single correlation group.
+- Original alert types, evidence and risk scores are preserved.
+- Unrelated alerts remain independent.
+
+Correlation currently works within a single detection run. It does not
+yet link activity across separate runs or multiple log sources.
+
 ## 4. Technology Stack
 
 - **Python 3** – event processing and detection logic.
@@ -117,6 +135,7 @@ kingawatch/
 │       ├── __init__.py
 │       ├── collector.py
 │       ├── config_loader.py
+│       ├── correlator.py
 │       ├── timestamps.py
 │       ├── detector.py
 │       ├── normalizer.py
@@ -129,6 +148,7 @@ kingawatch/
 ├── tests/
 │   ├── test_timestamps.py
 │   ├── test_collector.py
+│   ├── test_correlator.py
 │   ├── test_detector.py
 │   ├── test_password_spraying.py
 │   ├── test_normalizer.py
@@ -144,7 +164,6 @@ kingawatch/
 ```
 
 The project separates authentication collection, detection, analysis, storage and investigation into dedicated modules. Automated tests are organised by component.
-
 
 ## 6. Getting Started
 
@@ -167,7 +186,7 @@ cd kingawatch
 PYTHONPATH=src python3 -m unittest discover -s tests -v
 ```
 
-The current test suite contains 56 automated tests covering log collection, event parsing, detection, normalisation, risk scoring, evidence collection, alert storage, investigation and CLI behaviour.
+The current test suite contains 61 automated tests covering log collection, event parsing, detection, normalisation, risk scoring, evidence collection, event correlation, alert storage, investigation and CLI behaviour.
 
 ### Run the current detection pipeline
 
@@ -202,7 +221,7 @@ The current detection engine is intentionally simple. Its limitations include:
 - It currently focuses on SSH brute-force and password-spraying authentication patterns.
 - It groups attempts by source IP, without considering additional behavioural context.
 - It does not currently enrich IP addresses with threat intelligence.
-- It does not yet correlate overlapping detection alerts or authentication activity across multiple log sources.
+- Correlation is limited to individual detection runs and does not yet link activity across multiple log sources.
 - Alerts are stored locally in JSON files; centralised alert management is not yet implemented.
 
 These limitations provide concrete opportunities for improving the detection engine.
@@ -226,7 +245,7 @@ KingaWatch is being developed incrementally, with each capability implemented an
 **Phase 3 — Threat Analysis**
 - [x] Alert severity scoring.
 - [x] Evidence collection.
-- [ ] Event correlation.
+- [x] Event correlation.
 - [ ] More detailed detection context.
 
 **Phase 4 — SOC Investigation**
@@ -265,7 +284,7 @@ The objective is to build a credible demonstration of practical skills in:
 
 KingaWatch is an active work in progress.
 
-The authentication log collector, event parser, brute-force and password-spraying detection engines, event normalisation, risk scoring, evidence collection, persistent alert storage and CLI-based investigation are implemented. The project currently has 56 automated tests.
+The authentication log collector, event parser, brute-force and password-spraying detection engines, event normalisation, risk scoring, evidence collection, event correlation, persistent alert storage and CLI-based investigation are implemented. The project currently has 61 automated tests.
 
 Further capabilities are being developed progressively.
 
@@ -276,7 +295,6 @@ Further capabilities are being developed progressively.
 **Repository:** https://github.com/masanyatonny-maker/kingawatch
 
 **Project:** KingaWatch — SSH Threat Detection & Authentication Intelligence
-
 
 ### Timestamp handling
 
