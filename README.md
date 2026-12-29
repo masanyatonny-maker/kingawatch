@@ -62,6 +62,7 @@ flowchart TD
 | Risk scoring | Assigns numerical risk scores and severity levels |
 | Evidence collection | Collects failed-login events supporting an alert |
 | Event correlation | Links related alerts using a shared correlation ID |
+| Detection context | Explains triggered rules and suspicious authentication activity |
 | Alert storage | Persists alerts in JSON files |
 | Alert investigation | Retrieves alerts using unique IDs |
 | CLI interface | Supports terminal-based alert investigation |
@@ -114,6 +115,16 @@ evidence within the same detection run.
 Correlation currently works within a single detection run. It does not
 yet link activity across separate runs or multiple log sources.
 
+### Detection Context
+
+KingaWatch enriches generated alerts with a structured detection context to help analysts understand why an alert was raised.
+
+- Identifies the detection rule that triggered the alert.
+- Explains the suspicious authentication activity in plain language.
+- Includes the source IP, failed attempt count and detection window.
+- Includes targeted usernames for password-spraying alerts.
+- Preserves the context in persistent JSON alert records.
+
 ## 4. Technology Stack
 
 - **Python 3** – event processing and detection logic.
@@ -136,6 +147,7 @@ kingawatch/
 │       ├── collector.py
 │       ├── config_loader.py
 │       ├── correlator.py
+│       ├── context_builder.py
 │       ├── timestamps.py
 │       ├── detector.py
 │       ├── normalizer.py
@@ -149,6 +161,7 @@ kingawatch/
 │   ├── test_timestamps.py
 │   ├── test_collector.py
 │   ├── test_correlator.py
+│   ├── test_context_builder.py
 │   ├── test_detector.py
 │   ├── test_password_spraying.py
 │   ├── test_normalizer.py
@@ -186,7 +199,7 @@ cd kingawatch
 PYTHONPATH=src python3 -m unittest discover -s tests -v
 ```
 
-The current test suite contains 61 automated tests covering log collection, event parsing, detection, normalisation, risk scoring, evidence collection, event correlation, alert storage, investigation and CLI behaviour.
+The current test suite contains 64 automated tests covering log collection, event parsing, detection, normalisation, risk scoring, evidence collection, event correlation, alert storage, investigation and CLI behaviour.
 
 ### Run the current detection pipeline
 
@@ -246,7 +259,7 @@ KingaWatch is being developed incrementally, with each capability implemented an
 - [x] Alert severity scoring.
 - [x] Evidence collection.
 - [x] Event correlation.
-- [ ] More detailed detection context.
+- [x] More detailed detection context.
 
 **Phase 4 — SOC Investigation**
 - [x] Alert storage.
@@ -284,7 +297,7 @@ The objective is to build a credible demonstration of practical skills in:
 
 KingaWatch is an active work in progress.
 
-The authentication log collector, event parser, brute-force and password-spraying detection engines, event normalisation, risk scoring, evidence collection, event correlation, persistent alert storage and CLI-based investigation are implemented. The project currently has 61 automated tests.
+The authentication log collector, event parser, brute-force and password-spraying detection engines, event normalisation, risk scoring, evidence collection, event correlation, detection context, persistent alert storage and CLI-based investigation are implemented. The project currently has 64 automated tests.
 
 Further capabilities are being developed progressively.
 

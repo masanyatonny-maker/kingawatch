@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 
 from kingawatch.config_loader import load_rules
 from kingawatch.correlator import correlate_alerts
+from kingawatch.context_builder import build_detection_context
 from kingawatch.detector import (
     detect_time_based_brute_force,
     detect_password_spraying
@@ -56,6 +57,8 @@ def run_detection(
 
         risk = calculate_risk(alert)
         alert.update(risk)
+
+        alert["detection_context"] = build_detection_context(alert)
 
     correlate_alerts(alerts)
 
