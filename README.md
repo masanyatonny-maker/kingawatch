@@ -33,17 +33,17 @@ The current processing pipeline follows four stages:
 
 1. **Log collection** – reads SSH authentication log files.
 2. **Event extraction** – identifies recognised authentication events and extracts relevant fields.
-3. **Detection** – analyses failed login attempts and identifies IP addresses exceeding a configurable threshold.
-4. **Alert generation** – produces structured alerts for possible brute-force activity.
+3. **Detection** – analyses failed login attempts for brute-force and password-spraying patterns using configurable detection windows.
+4. **Alert generation** – produces structured alerts for possible brute-force and password-spraying activity.
 
 ```mermaid
 flowchart TD
     A["SSH Authentication Logs"] --> B["Log Collector"]
     B --> C["Event Parser"]
     C --> D["Structured Authentication Events"]
-    D --> E["Brute-Force Detection Engine"]
+    D --> E["SSH Threat Detection Engine"]
     E --> F{"Threshold Reached?"}
-    F -->|Yes| G["Possible Brute-Force Alert"]
+    F -->|Yes| G["Possible Brute-Force or Password-Spraying Alert"]
     F -->|No| H["No Alert Generated"]
 ```
 
@@ -55,7 +55,7 @@ flowchart TD
 | Event parser | Extracts timestamps, hostnames, usernames and source IP addresses |
 | Event classification | Identifies failed and successful SSH logins |
 | Event normalisation | Validates and standardises authentication events |
-| Detection engine | Identifies possible brute-force activity by source IP |
+| Detection engine | Identifies brute-force and password-spraying activity by source IP |
 | Risk scoring | Assigns numerical risk scores and severity levels |
 | Evidence collection | Collects failed-login events supporting an alert |
 | Alert storage | Persists alerts in JSON files |
@@ -63,9 +63,11 @@ flowchart TD
 | CLI interface | Supports terminal-based alert investigation |
 | Automated tests | Tests the detection and investigation pipeline |
 
-### Current Detection Rule
+### Detection Rules
 
-KingaWatch implements a configurable, time-based SSH brute-force detection rule.
+#### SSH brute-force detection
+
+Identifies repeated failed SSH login attempts from the same source IP.
 
 - Default threshold: **5 failed login attempts**.
 - Default detection window: **5 minutes**.
@@ -76,6 +78,21 @@ KingaWatch implements a configurable, time-based SSH brute-force detection rule.
 - Event type counted: failed SSH login.
 - Successful logins: not counted as failed attempts.
 - Alert classification: `possible_brute_force`.
+
+#### SSH password-spraying detection
+
+Identifies failed SSH login attempts against multiple distinct usernames from the same source IP.
+
+- Default threshold: **5 distinct usernames**.
+- Default detection window: **10 minutes**.
+- Configuration file: `config/rules.json`.
+- Detection key: source IP address.
+- Repeated attempts against the same username do not increase the distinct username count.
+- Successful logins are excluded.
+- Alert classification: `possible_password_spraying`.
+- Risk scoring is based on the number of distinct usernames targeted.
+
+Both rules support configurable thresholds and detection windows.
 
 An alert represents suspicious behaviour requiring investigation. It is not definitive proof of an attack.
 
@@ -113,6 +130,7 @@ kingawatch/
 │   ├── test_timestamps.py
 │   ├── test_collector.py
 │   ├── test_detector.py
+│   ├── test_password_spraying.py
 │   ├── test_normalizer.py
 │   ├── test_scorer.py
 │   ├── test_evidence.py
@@ -149,7 +167,7 @@ cd kingawatch
 PYTHONPATH=src python3 -m unittest discover -s tests -v
 ```
 
-The current test suite contains 42 automated tests covering log collection, event parsing, detection, normalisation, risk scoring, evidence collection, alert storage, investigation and CLI behaviour.
+The current test suite contains 56 automated tests covering log collection, event parsing, detection, normalisation, risk scoring, evidence collection, alert storage, investigation and CLI behaviour.
 
 ### Run the current detection pipeline
 
@@ -157,7 +175,7 @@ The current test suite contains 42 automated tests covering log collection, even
 PYTHONPATH=src python3 -c 'from kingawatch.collector import collect_events; from kingawatch.main import run_detection; events = collect_events("data/sample_auth.log"); alerts = run_detection(events); print(f"Events collected: {len(events)}"); print(f"Alerts generated: {alerts}")'
 ```
 
-The supplied sample log currently produces three recognised authentication events and no brute-force alert at the default threshold.
+The supplied sample log currently produces three recognised authentication events and no alerts at the default thresholds.
 
 ### Investigate a Saved Alert
 
@@ -181,10 +199,10 @@ The investigation displays the alert timestamp, source IP, failed login count, r
 
 The current detection engine is intentionally simple. Its limitations include:
 
-- It currently focuses on SSH brute-force authentication patterns.
+- It currently focuses on SSH brute-force and password-spraying authentication patterns.
 - It groups attempts by source IP, without considering additional behavioural context.
 - It does not currently enrich IP addresses with threat intelligence.
-- It does not yet correlate authentication activity across multiple log sources.
+- It does not yet correlate overlapping detection alerts or authentication activity across multiple log sources.
 - Alerts are stored locally in JSON files; centralised alert management is not yet implemented.
 
 These limitations provide concrete opportunities for improving the detection engine.
@@ -202,7 +220,7 @@ KingaWatch is being developed incrementally, with each capability implemented an
 **Phase 2 — Detection Engineering**
 - [x] Time-based detection windows.
 - [x] Configurable brute-force detection threshold.
-- [ ] Additional suspicious authentication patterns.
+- [x] Additional suspicious authentication patterns.
 - [x] Improved event normalisation.
 
 **Phase 3 — Threat Analysis**
@@ -247,7 +265,7 @@ The objective is to build a credible demonstration of practical skills in:
 
 KingaWatch is an active work in progress.
 
-The authentication log collector, event parser, brute-force detection engine, event normalisation, risk scoring, evidence collection, persistent alert storage and CLI-based investigation are implemented. The project currently has 42 automated tests.
+The authentication log collector, event parser, brute-force and password-spraying detection engines, event normalisation, risk scoring, evidence collection, persistent alert storage and CLI-based investigation are implemented. The project currently has 56 automated tests.
 
 Further capabilities are being developed progressively.
 

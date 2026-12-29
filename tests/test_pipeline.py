@@ -61,6 +61,10 @@ class TestPipeline(unittest.TestCase):
                 "brute_force": {
                     "threshold": 4,
                     "window_minutes": 2
+                },
+                "password_spraying": {
+                    "threshold": 5,
+                    "window_minutes": 10
                 }
             }))
 
@@ -72,6 +76,49 @@ class TestPipeline(unittest.TestCase):
 
         self.assertEqual(len(alerts), 1)
         self.assertEqual(alerts[0]["detection_window_minutes"], 2)
+
+
+    def test_complete_password_spraying_pipeline(self):
+        start = datetime(2026, 1, 1, 12, 0)
+
+        events = [
+            {
+                "event_type": "failed_login",
+                "source_ip": "192.168.1.60",
+                "username": username,
+                "timestamp": (start + timedelta(seconds=i)).isoformat()
+            }
+            for i, username in enumerate(
+                ["admin", "root", "ubuntu", "tonny", "guest"]
+            )
+        ]
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            storage_path = Path(tmpdir) / "alerts.json"
+
+            alerts = run_detection(
+                events,
+                storage_path=storage_path
+            )
+
+            saved_alerts = json.loads(storage_path.read_text())
+
+        spraying_alerts = [
+            alert for alert in alerts
+            if alert["alert_type"] == "possible_password_spraying"
+        ]
+
+        self.assertEqual(len(spraying_alerts), 1)
+
+        alert = spraying_alerts[0]
+
+        self.assertEqual(alert["source_ip"], "192.168.1.60")
+        self.assertEqual(alert["distinct_usernames"], 5)
+        self.assertEqual(len(alert["evidence"]), 5)
+        self.assertEqual(alert["risk_score"], 60)
+        self.assertEqual(alert["severity"], "medium")
+        self.assertTrue(uuid.UUID(alert["alert_id"]))
+        self.assertIn(alert, saved_alerts)
 
 
 if __name__ == "__main__":

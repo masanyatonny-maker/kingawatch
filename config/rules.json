@@ -1,1 +1,10 @@
-{"brute_force": {"threshold": 5, "window_minutes": 5}}
+{
+    "brute_force": {
+        "threshold": 5,
+        "window_minutes": 5
+    },
+    "password_spraying": {
+        "threshold": 5,
+        "window_minutes": 10
+    }
+}

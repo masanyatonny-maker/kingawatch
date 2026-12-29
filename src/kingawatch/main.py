@@ -2,7 +2,10 @@ import uuid
 from datetime import datetime, timezone
 
 from kingawatch.config_loader import load_rules
-from kingawatch.detector import detect_time_based_brute_force
+from kingawatch.detector import (
+    detect_time_based_brute_force,
+    detect_password_spraying
+)
 from kingawatch.evidence import collect_evidence
 from kingawatch.scorer import calculate_risk
 from kingawatch.normalizer import normalize_event
@@ -20,6 +23,7 @@ def run_detection(
 
     rules = load_rules(config_path)
     brute_force_rules = rules["brute_force"]
+    spraying_rules = rules["password_spraying"]
 
     if threshold is None:
         threshold = brute_force_rules["threshold"]
@@ -34,6 +38,14 @@ def run_detection(
         threshold=threshold,
         window_minutes=window_minutes
     )
+
+    spraying_alerts = detect_password_spraying(
+        events,
+        threshold=spraying_rules["threshold"],
+        window_minutes=spraying_rules["window_minutes"]
+    )
+
+    alerts.extend(spraying_alerts)
 
     for alert in alerts:
         alert["alert_id"] = str(uuid.uuid4())
